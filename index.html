@@ -20,7 +20,7 @@
   .sub{color:var(--muted);margin:0 0 20px}
   section{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
   .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-  input[type=text],textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  input[type=text],textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
   input[type=text]{flex:1;min-width:240px}
   textarea{width:100%;min-height:110px;resize:vertical}
   button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px}
@@ -71,7 +71,17 @@
   </section>
 
   <section>
-    <textarea id="prompts" placeholder="Un prompt por línea&#10;una abeja feliz&#10;un cofre del tesoro"></textarea>
+    <textarea id="prompts" placeholder="Describe lo que quieres, por ejemplo:&#10;una abeja roja y otra azul&#10;un cofre del tesoro"></textarea>
+    <div class="row" style="margin-top:10px">
+      <label>Cantidad de imágenes
+        <select id="count">
+          <option value="auto">Automática (la detecta el lector)</option>
+          <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+          <option>6</option><option>8</option><option>10</option><option>12</option><option>16</option><option>20</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="smart" checked> Lector inteligente (separa cada imagen con un solo sujeto)</label>
+    </div>
     <div class="row" style="margin-top:10px">
       <label><input type="checkbox" id="suffix" checked> Añadir <em>"isolated on a solid pure white background, no shadows, flat studio lighting"</em> para recortar mejor</label>
     </div>
@@ -79,6 +89,7 @@
       <button id="go" class="primary">Generar</button>
       <span class="hint" style="margin:0">Atajo: Ctrl + Enter</span>
     </div>
+    <div class="hint" id="note"></div>
     <div class="hint" id="live"></div>
   </section>
 
@@ -183,12 +194,60 @@ async function processQueue(){
 const set = (it, s) => { it.status = s; render(); };
 
 /* ===== Botón Generar ===== */
-function start(){
+const MAX_IMAGES = 20;
+let splitting = false;
+
+/* Lector inteligente: el Worker usa un modelo de texto gratuito para convertir tu pedido en
+   prompts separados (uno por imagen, un solo sujeto cada uno). */
+async function splitRequest(text, count){
+  const res = await fetch(getUrl(), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode: "split", text, count }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !Array.isArray(data.prompts) || !data.prompts.length)
+    throw new Error(data.error || `Error ${res.status}`);
+  return data.prompts;
+}
+
+/* Plan B si el lector no responde: una imagen por línea, ajustada a la cantidad elegida */
+function fallbackSplit(text, count){
+  let p = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (count){
+    const base = [...p];
+    while (p.length < count) p.push(base[p.length % base.length]);
+    p = p.slice(0, count);
+  }
+  return p;
+}
+
+async function start(){
+  if (splitting || running) return;
   if (!getUrl()){ $("#help").open = true; return alert("Primero conecta tu Worker de Cloudflare (arriba)."); }
-  const lines = $("#prompts").value.split("\n").map((l) => l.trim()).filter(Boolean);
-  if (!lines.length) return;
+  const text = $("#prompts").value.trim();
+  if (!text) return;
+  const count = $("#count").value === "auto" ? 0 : Number($("#count").value);
+  let prompts;
+
+  if ($("#smart").checked){
+    splitting = true; render(); $("#note").textContent = "Analizando tu pedido…";
+    try {
+      prompts = await splitRequest(text, count);
+      $("#note").textContent = `Se crearán ${prompts.length} imagen(es), una por cada sujeto.`;
+    } catch (e){
+      prompts = fallbackSplit(text, count);
+      $("#note").textContent = `El lector inteligente no respondió (${e.message}). Revisa que tu Worker tenga el código nuevo. Se usó una imagen por línea.`;
+    }
+    splitting = false;
+  } else {
+    prompts = text.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (count > 1) prompts = prompts.flatMap((p) => Array(count).fill(p));
+    $("#note").textContent = "";
+  }
+
   const add = $("#suffix").checked;
-  lines.forEach((l) => items.push({ id: nextId++, label: l, prompt: add ? l + SUFFIX : l, status: "pending", msg: "" }));
+  prompts.slice(0, MAX_IMAGES).forEach((p) =>
+    items.push({ id: nextId++, label: p, prompt: add ? p + SUFFIX : p, status: "pending", msg: "" }));
   $("#prompts").value = "";
   processQueue();
 }
@@ -242,7 +301,7 @@ function card(it){
 
 function render(){
   $("#grid").replaceChildren(...items.map(card));
-  $("#go").disabled = running;
+  $("#go").disabled = running || splitting;
   $("#zipCut").disabled = running || !items.some((i) => i.png);
   $("#zipOrig").disabled = running || !items.some((i) => i.orig);
   const done = items.filter((i) => i.status === "done").length;
