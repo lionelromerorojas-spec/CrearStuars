@@ -3,401 +3,250 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lote de imágenes sin fondo</title>
+<title>Imágenes sin fondo, automático</title>
 <style>
-  /* ===== Tokens de diseño ===== */
   :root{
     --bg:#eef1f4; --panel:#fff; --ink:#1b2733; --muted:#5d6b79; --line:#d3dae1;
-    --accent:#2d5bff; --accent-ink:#fff; --ok:#17794a; --warn:#a15c00; --err:#b3261e;
-    --radius:10px;
+    --accent:#2d5bff; --accent-ink:#fff; --ok:#17794a; --err:#b3261e; --radius:10px;
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#161c22; --panel:#1f272f; --ink:#e7edf3; --muted:#9aa9b8; --line:#33404c;
-           --accent:#6b8cff; --accent-ink:#0d1320; --ok:#4cc38a; --warn:#e0a84a; --err:#ff8a80; }
+           --accent:#6b8cff; --accent-ink:#0d1320; --ok:#4cc38a; --err:#ff8a80; }
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-       font:15px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif}
   main{max-width:1100px;margin:0 auto;padding:24px 16px 64px}
   h1{font-size:1.6rem;margin:0 0 4px}
-  h2{font-size:1.05rem;margin:0 0 10px}
   .sub{color:var(--muted);margin:0 0 20px}
   section{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
   .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-  label{font-size:.9rem}
-  input[type=password],input[type=text],input[type=number],select,textarea{
-    font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);
-    border-radius:8px;padding:8px 10px}
-  input[type=password],input[type=text]{flex:1;min-width:220px}
-  input[type=number]{width:80px}
-  textarea{width:100%;min-height:130px;resize:vertical}
-  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);
-         background:var(--panel);color:var(--ink);padding:8px 14px}
+  input[type=text],textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  input[type=text]{flex:1;min-width:240px}
+  textarea{width:100%;min-height:110px;resize:vertical}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px}
   button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
   button:disabled{opacity:.5;cursor:not-allowed}
   :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .hint{color:var(--muted);font-size:.85rem;margin-top:6px}
-  #banner{display:none;margin-top:12px;padding:10px 12px;border-radius:8px;
-          border:1px solid var(--warn);color:var(--warn)}
-  #drop{border:2px dashed var(--line);border-radius:var(--radius);padding:24px;text-align:center;
-        color:var(--muted);cursor:pointer}
-  #drop.over{border-color:var(--accent);color:var(--accent)}
-  /* Barra de progreso */
-  .bar{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
-  .bar > div{height:100%;width:0;background:var(--accent);transition:width .3s}
-  /* Galería */
-  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:14px}
-  .card{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--panel);
-        display:flex;flex-direction:column}
-  /* Fondo de tablero de ajedrez para apreciar la transparencia */
-  .thumb{aspect-ratio:1;display:grid;place-items:center;color:var(--muted);font-size:.85rem;
+  details{margin-top:10px} summary{cursor:pointer;font-weight:600}
+  details ol{margin:8px 0 0;padding-left:20px}
+  code{background:var(--bg);padding:1px 5px;border-radius:4px}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:14px}
+  .card{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--panel);display:flex;flex-direction:column}
+  /* Tablero de ajedrez para apreciar la transparencia */
+  .thumb{aspect-ratio:1;display:grid;place-items:center;color:var(--muted);font-size:.85rem;cursor:pointer;
          background:repeating-conic-gradient(#c9ced4 0% 25%, #fff 0% 50%) 50%/16px 16px}
   .thumb img{width:100%;height:100%;object-fit:contain}
   .meta{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1}
-  .prompt{font-size:.85rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .prompt{font-size:.85rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .st{font-weight:600;font-size:.85rem}
-  .st.done{color:var(--ok)} .st.error{color:var(--err)}
-  .st.generating,.st.removing{color:var(--accent)} .st.pending{color:var(--muted)}
+  .st.done{color:var(--ok)} .st.error{color:var(--err)} .st.generating,.st.removing{color:var(--accent)} .st.pending{color:var(--muted)}
   .err-msg{color:var(--err);font-size:.8rem}
-  .card .row{margin-top:auto}
-  .card button{padding:5px 10px;font-size:.85rem}
+  .card .row{margin-top:auto;gap:6px}
+  .card button{padding:5px 9px;font-size:.82rem}
 </style>
 </head>
 <body>
 <main>
-  <h1>Lote de imágenes sin fondo</h1>
-  <p class="sub">Genera imágenes con Google AI Studio, quítales el fondo en tu navegador y descárgalas en un ZIP.</p>
+  <h1>Imágenes sin fondo, automático</h1>
+  <p class="sub">Escribe tus prompts y pulsa Generar: la imagen se crea y se recorta sola.</p>
 
-  <!-- 1. API KEY -->
+  <!-- Conexión con tu Worker de Cloudflare (se configura una sola vez) -->
   <section>
-    <h2>1. API Key de Google AI Studio</h2>
     <div class="row">
-      <input type="password" id="apiKey" placeholder="Pega tu API Key" autocomplete="off">
-      <button id="saveKey" class="primary">Guardar</button>
-      <button id="clearKey">Borrar</button>
+      <input type="text" id="workerUrl" placeholder="https://mi-imagen.TU-SUBDOMINIO.workers.dev" autocomplete="off">
+      <button id="saveUrl">Guardar</button>
     </div>
-    <div class="hint" id="keyState"></div>
-    <div class="hint">La clave se guarda solo en el localStorage de este navegador y se envía únicamente a Google.</div>
+    <div class="hint" id="urlState"></div>
+    <details id="help">
+      <summary>Cómo crear el Worker gratis (una sola vez)</summary>
+      <ol>
+        <li>Crea una cuenta gratuita en <code>dash.cloudflare.com</code>.</li>
+        <li>Ve a <b>Workers &amp; Pages → Create → Hello World</b> y pulsa <b>Deploy</b>.</li>
+        <li>Pulsa <b>Edit code</b>, borra todo, pega el contenido de <code>worker.js</code> y pulsa <b>Deploy</b>.</li>
+        <li>En el Worker: <b>Settings → Bindings → Add → Workers AI</b>. En el nombre de variable escribe <code>AI</code> y guarda.</li>
+        <li>Copia la URL del Worker (termina en <code>workers.dev</code>), pégala arriba y pulsa Guardar.</li>
+      </ol>
+    </details>
   </section>
 
-  <!-- 2 y 3. PROMPTS + MODELO + LÍMITES -->
   <section>
-    <h2>2. Prompts (uno por línea)</h2>
-    <textarea id="prompts" placeholder="un gato astronauta&#10;una espada de fuego&#10;un cofre del tesoro"></textarea>
+    <textarea id="prompts" placeholder="Un prompt por línea&#10;una abeja feliz&#10;un cofre del tesoro"></textarea>
     <div class="row" style="margin-top:10px">
-      <label><input type="checkbox" id="suffix" checked> Añadir al final de cada prompt: <em>", isolated on a solid pure white background, no shadows, flat studio lighting"</em></label>
+      <label><input type="checkbox" id="suffix" checked> Añadir <em>"isolated on a solid pure white background, no shadows, flat studio lighting"</em> para recortar mejor</label>
     </div>
     <div class="row" style="margin-top:12px">
-      <label>Modelo
-        <select id="model">
-          <option value="gemini-2.5-flash-image">gemini-2.5-flash-image</option>
-          <option value="gemini-2.0-flash-preview-image-generation">gemini-2.0-flash-preview-image-generation</option>
-          <option value="imagen-3.0-generate-002">imagen-3.0-generate-002</option>
-          <option value="__custom__">Otro…</option>
-        </select>
-      </label>
-      <input type="text" id="customModel" placeholder="nombre-del-modelo" style="display:none;flex:0 1 240px;min-width:160px">
-      <label>Pausa entre solicitudes
-        <input type="number" id="pause" min="0" max="120" value="6"> s
-      </label>
+      <button id="go" class="primary">Generar</button>
+      <span class="hint" style="margin:0">Atajo: Ctrl + Enter</span>
     </div>
-    <div class="row" style="margin-top:14px">
-      <button id="start" class="primary">Iniciar Lote</button>
-      <button id="resume">Reanudar / reintentar pendientes</button>
-      <button id="stop" disabled>Detener</button>
-    </div>
-    <div id="banner" role="alert"></div>
+    <div class="hint" id="live"></div>
   </section>
 
-  <!-- 7. SUBIDA LOCAL -->
   <section>
-    <h2>Quitar fondo a imágenes de tu computadora</h2>
-    <div id="drop" tabindex="0" role="button">Arrastra imágenes aquí o haz clic para elegirlas (sin usar la API)</div>
-    <input type="file" id="files" accept="image/*" multiple hidden>
-  </section>
-
-  <!-- 6. PROGRESO + GALERÍA -->
-  <section>
-    <h2>Resultados</h2>
-    <div class="bar"><div id="barFill"></div></div>
-    <div class="hint" id="progressText">Sin elementos todavía.</div>
-    <div class="hint" id="liveStatus"></div>
-    <div class="row" style="margin-top:10px">
-      <button id="zip" class="primary" disabled>Descargar Todo (.ZIP)</button>
-      <button id="clear">Limpiar galería</button>
+    <div class="row">
+      <button id="zipCut" disabled>Descargar todo sin fondo (.ZIP)</button>
+      <button id="zipOrig" disabled>Descargar todo con fondo (.ZIP)</button>
+      <button id="clear">Limpiar</button>
     </div>
+    <div class="hint">Si un recorte sale mal, usa «Con fondo» en la tarjeta para obtener la imagen original. Haz clic en la imagen para alternar entre original y recorte.</div>
     <div id="grid"></div>
   </section>
 </main>
 
 <script type="module">
-/* =========================================================
-   CONFIGURACIÓN
-   Las librerías se importan dinámicamente (solo cuando se usan)
-   para que un fallo de CDN no rompa el resto de la app.
-   ========================================================= */
+/* ===== Configuración ===== */
 const BG_LIB_URL = "https://esm.sh/@imgly/background-removal";
 const ZIP_LIB_URL = "https://esm.sh/jszip";
-const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-const LS_KEY = "gai_batch_api_key";
+const LS_URL = "cf_worker_url";
 const SUFFIX = ", isolated on a solid pure white background, no shadows, flat studio lighting";
 
 const $ = (s) => document.querySelector(s);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pad = (n) => String(n).padStart(2, "0");
+const STATUS_TXT = { pending: "Pendiente", generating: "Generando imagen", removing: "Quitando fondo", done: "Completado", error: "Error" };
 
-/* =========================================================
-   ESTADO
-   items: { id, prompt, file?, status, msg, blob?, url? }
-   status: pending | generating | removing | done | error
-   ========================================================= */
+/* items: { id, label, prompt, status, msg, orig(Blob JPG), origUrl, png(Blob), pngUrl, showOrig } */
 const items = [];
-let nextId = 1, running = false, stopFlag = false, lastApiCall = 0;
-const STATUS_TXT = { pending: "Pendiente", generating: "Generando imagen",
-                     removing: "Quitando fondo", done: "Completado", error: "Error" };
+let nextId = 1, running = false;
 
-class RateLimitError extends Error {}
-
-/* =========================================================
-   1. API KEY (solo localStorage)
-   ========================================================= */
-const getKey = () => { try { return localStorage.getItem(LS_KEY) || ""; } catch { return ""; } };
-function refreshKeyState(){
-  $("#keyState").textContent = getKey() ? "✓ Clave guardada en este navegador." : "Aún no hay clave guardada.";
+/* ===== URL del Worker (solo localStorage) ===== */
+const getUrl = () => { try { return localStorage.getItem(LS_URL) || ""; } catch { return ""; } };
+function refreshUrlState(){
+  $("#urlState").textContent = getUrl() ? "✓ Worker conectado." : "Falta conectar tu Worker de Cloudflare.";
+  $("#help").open = !getUrl();
 }
-$("#saveKey").onclick = () => {
-  const v = $("#apiKey").value.trim();
-  if (!v) return alert("Escribe tu API Key primero.");
-  try { localStorage.setItem(LS_KEY, v); } catch { alert("No se pudo usar localStorage."); }
-  $("#apiKey").value = ""; refreshKeyState();
+$("#saveUrl").onclick = () => {
+  const v = $("#workerUrl").value.trim().replace(/\/+$/, "");
+  if (!/^https:\/\//.test(v)) return alert("Pega la URL completa del Worker, empezando por https://");
+  try { localStorage.setItem(LS_URL, v); } catch {}
+  $("#workerUrl").value = v; refreshUrlState();
 };
-$("#clearKey").onclick = () => { try { localStorage.removeItem(LS_KEY); } catch {} refreshKeyState(); };
-refreshKeyState();
+$("#workerUrl").value = getUrl(); refreshUrlState();
 
-/* =========================================================
-   MODELO (selector + campo personalizado)
-   ========================================================= */
-$("#model").onchange = () => {
-  $("#customModel").style.display = $("#model").value === "__custom__" ? "" : "none";
-};
-function getModel(){
-  const v = $("#model").value;
-  return v === "__custom__" ? $("#customModel").value.trim() : v;
-}
-
-/* =========================================================
-   3. GENERACIÓN VÍA REST
-   - Modelos Gemini  → :generateContent
-   - Modelos Imagen  → :predict (formato distinto)
-   ========================================================= */
-function b64ToBlob(b64, mime = "image/png"){
+/* ===== Utilidades ===== */
+function b64ToBlob(b64, mime){
   const bin = atob(b64), bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new Blob([bytes], { type: mime });
 }
+function download(blob, name){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 
-async function generateImage(prompt){
-  const key = getKey();
-  if (!key) throw new Error("Falta la API Key. Guárdala en el paso 1.");
-  const model = getModel();
-  if (!model) throw new Error("Escribe el nombre del modelo.");
-  const isImagen = model.startsWith("imagen");
-
-  const url = `${API_BASE}/${encodeURIComponent(model)}:${isImagen ? "predict" : "generateContent"}?key=${encodeURIComponent(key)}`;
-  const body = isImagen
-    ? { instances: [{ prompt }], parameters: { sampleCount: 1 } }
-    : { contents: [{ parts: [{ text: prompt }] }],
-        // El modelo 2.0 preview exige TEXT+IMAGE; el resto acepta solo IMAGE
-        generationConfig: { responseModalities: model.includes("2.0") ? ["TEXT", "IMAGE"] : ["IMAGE"] } };
-
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+/* ===== Generación: llama a tu Worker (que usa Cloudflare Workers AI) ===== */
+async function generate(prompt){
+  const res = await fetch(getUrl(), {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }),
+  });
   const data = await res.json().catch(() => ({}));
-
   if (!res.ok){
-    const m = data?.error?.message || res.statusText;
-    if (res.status === 429) throw new RateLimitError("Límite de solicitudes excedido (429). Espera un minuto y pulsa «Reanudar».");
-    if (res.status === 404) throw new Error(`Modelo no encontrado: ${model}. Prueba con otro del selector.`);
-    if (res.status === 400 || res.status === 403) throw new Error(`Error ${res.status}: ${m} (revisa tu API Key o el modelo).`);
-    throw new Error(`Error ${res.status}: ${m}`);
+    if (res.status === 429) throw new Error("Se agotó la cuota gratuita diaria de Cloudflare. Vuelve mañana o reintenta más tarde.");
+    throw new Error(data.error || `Error ${res.status} del Worker`);
   }
-
-  // Extraer la imagen en base64 según el formato de respuesta
-  if (isImagen){
-    const p = data?.predictions?.[0];
-    if (!p?.bytesBase64Encoded) throw new Error("La API no devolvió imagen (¿filtro de seguridad?).");
-    return b64ToBlob(p.bytesBase64Encoded, p.mimeType || "image/png");
-  }
-  const parts = data?.candidates?.[0]?.content?.parts || [];
-  const img = parts.find((p) => p.inlineData || p.inline_data);
-  if (!img){
-    const txt = parts.find((p) => p.text)?.text;
-    throw new Error("La API no devolvió imagen." + (txt ? ` Respuesta: ${txt.slice(0, 120)}` : ""));
-  }
-  const d = img.inlineData || img.inline_data;
-  return b64ToBlob(d.data, d.mimeType || d.mime_type || "image/png");
+  if (!data.image) throw new Error("El Worker no devolvió imagen.");
+  return b64ToBlob(data.image, "image/jpeg");
 }
 
-/* =========================================================
-   4. PAUSA ENTRE SOLICITUDES (con cuenta regresiva)
-   ========================================================= */
-async function waitForSlot(){
-  const ms = Math.max(0, Number($("#pause").value) || 0) * 1000;
-  while (!stopFlag){
-    const left = lastApiCall + ms - Date.now();
-    if (left <= 0) break;
-    $("#liveStatus").textContent = `Pausa para respetar el límite gratuito: ${Math.ceil(left / 1000)} s…`;
-    await sleep(Math.min(250, left));
-  }
-  $("#liveStatus").textContent = "";
-}
-
-/* =========================================================
-   5. QUITAR FONDO LOCALMENTE (@imgly/background-removal)
-   ========================================================= */
+/* ===== Recorte local de fondo ===== */
 let bgModule = null;
 async function removeBg(blob){
   if (!bgModule) bgModule = await import(BG_LIB_URL);
-  // Devuelve un Blob PNG con transparencia
   return bgModule.removeBackground(blob, { output: { format: "image/png" } });
 }
 
-/* =========================================================
-   COLA DE PROCESAMIENTO (secuencial)
-   ========================================================= */
+/* ===== Cola automática: generar → recortar → mostrar ===== */
 async function processQueue(){
   if (running) return;
-  running = true; stopFlag = false; hideBanner(); render();
-  try {
-    for (const it of items){
-      if (stopFlag) break;
-      if (it.status !== "pending" && it.status !== "error") continue;
-      it.msg = "";
-      try {
-        let source = it.file;
-        if (!source){                       // Flujo API
-          await waitForSlot();
-          if (stopFlag) break;
-          setStatus(it, "generating");
-          lastApiCall = Date.now();
-          source = await generateImage(it.prompt);
-          lastApiCall = Date.now();
-        }
-        setStatus(it, "removing");          // Recorte local
-        const png = await removeBg(source);
-        if (it.url) URL.revokeObjectURL(it.url);
-        it.blob = png; it.url = URL.createObjectURL(png);
-        setStatus(it, "done");
-      } catch (err){
-        it.msg = err.message || String(err);
-        setStatus(it, "error");
-        if (err instanceof RateLimitError){ // Se detiene, lo ya generado se conserva
-          showBanner(err.message + " Las imágenes completadas siguen disponibles.");
-          break;
-        }
+  running = true; render();
+  for (const it of items){
+    if (it.status !== "pending" && it.status !== "error") continue;
+    it.msg = "";
+    try {
+      if (!it.orig){                       // si ya hay original (reintento de recorte) no se vuelve a generar
+        set(it, "generating");
+        it.orig = await generate(it.prompt);
+        it.origUrl = URL.createObjectURL(it.orig);
       }
+      set(it, "removing");
+      it.png = await removeBg(it.orig);
+      it.pngUrl = URL.createObjectURL(it.png);
+      set(it, "done");
+    } catch (e){
+      it.msg = e.message || String(e); set(it, "error");
+      if (/cuota/i.test(it.msg)) break;    // sin cuota: no seguir intentando
     }
-  } finally {
-    running = false; $("#liveStatus").textContent = ""; render();
   }
+  running = false; render();
 }
-function setStatus(it, s){ it.status = s; render(); }
+const set = (it, s) => { it.status = s; render(); };
 
-/* =========================================================
-   ENTRADAS: lote de prompts y archivos locales
-   ========================================================= */
-$("#start").onclick = () => {
+/* ===== Botón Generar ===== */
+function start(){
+  if (!getUrl()){ $("#help").open = true; return alert("Primero conecta tu Worker de Cloudflare (arriba)."); }
   const lines = $("#prompts").value.split("\n").map((l) => l.trim()).filter(Boolean);
-  if (!lines.length) return alert("Escribe al menos un prompt.");
-  if (!getKey()) return alert("Guarda primero tu API Key.");
+  if (!lines.length) return;
   const add = $("#suffix").checked;
-  lines.forEach((l) => items.push({ id: nextId++, prompt: add ? l + SUFFIX : l, label: l, status: "pending", msg: "" }));
-  processQueue();
-};
-$("#resume").onclick = processQueue;
-$("#stop").onclick = () => { stopFlag = true; };
-
-function addFiles(fileList){
-  [...fileList].filter((f) => f.type.startsWith("image/")).forEach((f) =>
-    items.push({ id: nextId++, prompt: f.name, label: f.name, file: f, status: "pending", msg: "" }));
+  lines.forEach((l) => items.push({ id: nextId++, label: l, prompt: add ? l + SUFFIX : l, status: "pending", msg: "" }));
+  $("#prompts").value = "";
   processQueue();
 }
-const drop = $("#drop");
-drop.onclick = () => $("#files").click();
-drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") $("#files").click(); };
-$("#files").onchange = (e) => { addFiles(e.target.files); e.target.value = ""; };
-["dragover", "dragenter"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
-["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
-drop.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
-
+$("#go").onclick = start;
+$("#prompts").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) start(); });
 $("#clear").onclick = () => {
-  if (running) return alert("Detén el proceso antes de limpiar.");
-  items.forEach((i) => i.url && URL.revokeObjectURL(i.url));
-  items.length = 0; hideBanner(); render();
+  if (running) return alert("Espera a que termine el proceso.");
+  items.forEach((i) => { i.origUrl && URL.revokeObjectURL(i.origUrl); i.pngUrl && URL.revokeObjectURL(i.pngUrl); });
+  items.length = 0; render();
 };
 
-/* =========================================================
-   6. DESCARGAS (individual y ZIP)
-   ========================================================= */
-function download(blobOrUrl, name){
-  const a = document.createElement("a");
-  a.href = typeof blobOrUrl === "string" ? blobOrUrl : URL.createObjectURL(blobOrUrl);
-  a.download = name; document.body.appendChild(a); a.click(); a.remove();
-}
-const pad = (n, w) => String(n).padStart(w, "0");
-
-$("#zip").onclick = async () => {
-  const done = items.filter((i) => i.status === "done" && i.blob);
-  if (!done.length) return;
-  const btn = $("#zip"); btn.disabled = true; btn.textContent = "Creando ZIP…";
+/* ===== ZIP (sin fondo o con fondo) ===== */
+async function zipAll(kind, btn){
+  const list = items.filter((i) => (kind === "png" ? i.png : i.orig));
+  if (!list.length) return;
+  const old = btn.textContent; btn.disabled = true; btn.textContent = "Creando ZIP…";
   try {
     const { default: JSZip } = await import(ZIP_LIB_URL);
-    const zip = new JSZip(), w = Math.max(2, String(done.length).length);
-    done.forEach((it, i) => zip.file(`imagen_${pad(i + 1, w)}.png`, it.blob));
-    download(await zip.generateAsync({ type: "blob" }), "imagenes_sin_fondo.zip");
-  } catch (e){
-    alert("No se pudo crear el ZIP: " + e.message);
-  } finally { btn.textContent = "Descargar Todo (.ZIP)"; render(); }
-};
+    const zip = new JSZip();
+    list.forEach((it, i) => zip.file(kind === "png" ? `imagen_${pad(i + 1)}.png` : `imagen_${pad(i + 1)}_con_fondo.jpg`, kind === "png" ? it.png : it.orig));
+    download(await zip.generateAsync({ type: "blob" }), kind === "png" ? "sin_fondo.zip" : "con_fondo.zip");
+  } catch (e){ alert("No se pudo crear el ZIP: " + e.message); }
+  btn.textContent = old; render();
+}
+$("#zipCut").onclick = (e) => zipAll("png", e.currentTarget);
+$("#zipOrig").onclick = (e) => zipAll("orig", e.currentTarget);
 
-/* =========================================================
-   RENDER: progreso, tarjetas y estado de botones
-   ========================================================= */
-function showBanner(t){ const b = $("#banner"); b.textContent = t; b.style.display = "block"; }
-function hideBanner(){ $("#banner").style.display = "none"; }
+/* ===== Interfaz ===== */
+function btn(text, fn){ const b = document.createElement("button"); b.textContent = text; b.onclick = fn; return b; }
 
 function card(it){
+  const idx = items.indexOf(it) + 1;
   const el = document.createElement("div"); el.className = "card";
   const th = document.createElement("div"); th.className = "thumb";
-  if (it.url){ const img = document.createElement("img"); img.src = it.url; img.alt = it.label; th.append(img); }
-  else th.textContent = STATUS_TXT[it.status] + (["generating", "removing"].includes(it.status) ? "…" : "");
+  const url = it.showOrig ? it.origUrl : (it.pngUrl || it.origUrl);   // mientras se recorta se ve el original
+  if (url){
+    const img = document.createElement("img"); img.src = url; img.alt = it.label; th.append(img);
+    if (it.status === "done"){ th.title = "Clic: alternar original / recorte"; th.onclick = () => { it.showOrig = !it.showOrig; render(); }; }
+  } else th.textContent = STATUS_TXT[it.status] + (it.status === "generating" ? "…" : "");
   const meta = document.createElement("div"); meta.className = "meta";
-  const p = document.createElement("div"); p.className = "prompt"; p.title = it.prompt; p.textContent = it.label;
+  const p = document.createElement("div"); p.className = "prompt"; p.title = it.label; p.textContent = it.label;
   const st = document.createElement("div"); st.className = "st " + it.status; st.textContent = STATUS_TXT[it.status];
   meta.append(p, st);
   if (it.msg){ const m = document.createElement("div"); m.className = "err-msg"; m.textContent = it.msg; meta.append(m); }
   const row = document.createElement("div"); row.className = "row";
-  if (it.status === "done"){
-    const b = document.createElement("button"); b.textContent = "Descargar";
-    b.onclick = () => download(it.blob, `imagen_${pad(items.indexOf(it) + 1, 2)}.png`); row.append(b);
-  }
-  if (it.status === "error" && !running){
-    const b = document.createElement("button"); b.textContent = "Reintentar";
-    b.onclick = () => { it.status = "pending"; processQueue(); }; row.append(b);
-  }
+  if (it.png) row.append(btn("Sin fondo", () => download(it.png, `imagen_${pad(idx)}.png`)));
+  if (it.orig) row.append(btn("Con fondo", () => download(it.orig, `imagen_${pad(idx)}_con_fondo.jpg`)));
+  if (it.status === "error" && !running) row.append(btn("Reintentar", () => { it.status = "pending"; processQueue(); }));
   meta.append(row); el.append(th, meta); return el;
 }
 
 function render(){
   $("#grid").replaceChildren(...items.map(card));
-  const total = items.length;
-  const n = (s) => items.filter((i) => i.status === s).length;
-  const done = n("done"), errs = n("error");
-  $("#barFill").style.width = total ? `${((done + errs) / total) * 100}%` : "0";
-  $("#progressText").textContent = total
-    ? `${done} de ${total} completadas · ${errs} con error · ${n("pending")} pendientes`
-    : "Sin elementos todavía.";
-  $("#zip").disabled = !done || running;
-  $("#start").disabled = running; $("#stop").disabled = !running;
-  $("#resume").disabled = running || !(n("pending") + errs);
+  $("#go").disabled = running;
+  $("#zipCut").disabled = running || !items.some((i) => i.png);
+  $("#zipOrig").disabled = running || !items.some((i) => i.orig);
+  const done = items.filter((i) => i.status === "done").length;
+  $("#live").textContent = items.length ? `${done} de ${items.length} listas` + (running ? " · trabajando…" : "") : "";
 }
 render();
 </script>
